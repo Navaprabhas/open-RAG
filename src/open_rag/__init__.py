@@ -13,6 +13,15 @@ from open_rag.documents import (
     TxtLoader,
     UnsupportedDocumentFormatError,
 )
+from open_rag.embeddings import (
+    EmbeddingConfig,
+    EmbeddingInput,
+    EmbeddingProvider,
+    EmbeddingProviderError,
+    EmbeddingResult,
+    SentenceTransformersConfig,
+    SentenceTransformersProvider,
+)
 
 __all__ = [
     "CharacterChunker",
@@ -21,9 +30,16 @@ __all__ = [
     "DocumentChunk",
     "DocumentLoadError",
     "DocumentLoader",
+    "EmbeddingConfig",
+    "EmbeddingInput",
+    "EmbeddingProvider",
+    "EmbeddingProviderError",
+    "EmbeddingResult",
     "EncryptedDocumentError",
     "MarkdownLoader",
     "PDFLoader",
+    "SentenceTransformersConfig",
+    "SentenceTransformersProvider",
     "TextNormalizer",
     "TxtLoader",
     "UnsupportedDocumentFormatError",
