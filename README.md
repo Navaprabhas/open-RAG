@@ -2,87 +2,84 @@
 
 **A modular, open-source foundation for building production-oriented retrieval-augmented generation (RAG) applications.**
 
-open-RAG is intended to give developers small, well-defined building blocks they can assemble into a RAG system that fits their data, model providers, and deployment needs. The project favors explicit interfaces, typed data, and replaceable integrations over a single opaque pipeline.
+open-RAG gives developers typed building blocks they can assemble into a RAG system that fits their data, model providers, and deployment needs. Loaders, normalization, chunking, storage, retrieval, and generation remain separate so each part can be tested and replaced independently.
 
-> **Project status:** early foundation. The current release contains a validated document data model and development tooling. It does not yet ingest files, create embeddings, search a vector store, call a language model, or expose an HTTP API.
+> **Project status:** the document engine is available. It loads local TXT, Markdown, and PDF files, normalizes text, and creates deterministic character chunks. Vector search, embedding providers, LLM generation, and an HTTP API are not implemented.
 
 ## Design goals
 
-- Keep ingestion, document processing, embedding, storage, retrieval, and generation as separate concerns.
-- Use typed, validated data contracts at module boundaries.
-- Keep the core small and make provider integrations optional.
-- Make behavior testable without external services or credentials.
-- Document trade-offs and provide examples developers can learn from.
+- Keep document processing and future retrieval and generation components independent.
+- Use validated, typed contracts at module boundaries.
+- Keep integrations replaceable and avoid requiring external services for tests.
+- Preserve source IDs and metadata through document processing.
+- Document supported behavior and limitations clearly.
 
 ## Architecture
-
-The intended direction is a set of modules connected by explicit contracts:
 
 ```text
 your application
        |
-  optional API layer (FastAPI integration planned)
-       |
-  RAG orchestration (planned)
-    /       |        \
-ingestion retrieval generation (planned)
-    |         |         |
-documents  vector-store  model-provider adapters (planned)
-           adapters
+ DocumentLoader implementations ---- TextNormalizer
+       |                                  |
+       +----------> Document <------------+
+                         |
+                  CharacterChunker
+                         |
+                   DocumentChunk
+                         |
+        future storage / retrieval / generation
 ```
 
-The initial source tree starts with `open_rag.core` for shared contracts. Future modules can be added when there is real behavior and a tested interface to put in them; no placeholder integrations are shipped.
+The loader protocol accepts local file paths. Built-in TXT and Markdown loaders use the Python standard library. `PDFLoader` uses the optional PyMuPDF extra. Normalization is a separate component injected into loaders, and chunking consumes the resulting `Document` without knowing about file formats or storage providers.
 
-The current package layout is:
+## Install
 
-```text
-src/open_rag/
-├── __init__.py          # Small public import surface
-├── py.typed             # Marks the package as typed for type checkers
-└── core/
-    ├── __init__.py      # Exposes shared core contracts
-    └── models.py        # Pydantic data models
-tests/
-└── test_document.py     # Document validation tests
-```
-
-## Current functionality
-
-`open_rag.core.Document` stores a non-blank document ID, non-blank text, and optional metadata. Pydantic validates input and rejects unexpected fields. It is a data contract only; it does not split, embed, index, or retrieve documents.
-
-```python
-from open_rag import Document
-
-document = Document(
-    id="handbook-001",
-    text="Support is available Monday through Friday.",
-    metadata={"source": "handbook.md", "section": "Support"},
-)
-
-print(document.text)
-```
-
-`id` is supplied by the caller so an application can keep its own stable identifiers. `text` contains the source text, and `metadata` is a dictionary for source details such as a file name or section. Pydantic checks these values when a `Document` is created. A field validator rejects IDs and text made only of whitespace while keeping the original text unchanged. `default_factory=dict` gives each document its own empty metadata dictionary, and `extra="forbid"` catches misspelled or unsupported fields instead of silently accepting them.
-
-## Requirements
-
-- Python 3.12 or newer
-- pip
-
-FastAPI is intentionally not a dependency yet. It can be added with the API integration when that feature is implemented.
-
-## Install for development
-
-From the repository root, create and activate a virtual environment, then install the package and development tools:
+Python 3.12 or newer is required. For development, install the package, tests, lint tools, and PDF support:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,pdf]"
 ```
 
 On macOS or Linux, use `python3.12 -m venv .venv` and `source .venv/bin/activate` for the first two commands.
+
+Applications that do not need PDF loading can install the core package with `python -m pip install .`. Add the `pdf` extra to enable PDF loading: `python -m pip install "open-rag[pdf]"`.
+
+PyMuPDF is available under AGPL or a commercial license. Review the [PyMuPDF license information](https://pymupdf.readthedocs.io/en/latest/about.html) for your distribution and deployment model.
+
+## Load, normalize, and chunk a document
+
+```python
+from pathlib import Path
+
+from open_rag import CharacterChunker, ChunkingConfig, MarkdownLoader
+
+document = MarkdownLoader().load(Path("README.md"))
+chunker = CharacterChunker(ChunkingConfig(chunk_size=800, overlap=100))
+
+for chunk in chunker.chunk(document):
+    print(chunk.source_document_id, chunk.start_char, chunk.text)
+```
+
+The Markdown loader applies the default `TextNormalizer`, which converts line endings to `\n`, normalizes Unicode to NFC, removes null characters, and trims outer whitespace. It preserves inner spaces and blank lines. TXT and Markdown files are decoded strictly as UTF-8.
+
+## Document and chunk behavior
+
+`Document` has a caller-provided or loader-generated ID, text, and metadata. Empty text is valid so an empty file or image-only PDF can be represented; the chunker returns no chunks for empty or whitespace-only text.
+
+`ChunkingConfig` validates a positive character `chunk_size` and an `overlap` from zero up to, but not including, the chunk size. `CharacterChunker` moves by `chunk_size - overlap` characters. Each `DocumentChunk` carries a deterministic ID, zero-based chunk index, source document ID, source character offsets, and a copy of the document metadata.
+
+Loader-generated document IDs are stable hashes of the format, source path, and normalized text. Pass `document_id=` when loading if your application has its own stable ID scheme. Chunk IDs include that document ID and the chunk's position and text.
+
+## Error handling and limitations
+
+- Loaders raise `DocumentLoadError` for missing, unreadable, invalid-encoding, or malformed input. Unsupported formats and password-protected PDFs have specific subclasses.
+- PDF extraction reads embedded page text. It does not run OCR, so scanned or image-only pages produce empty text.
+- Password-protected PDFs are not supported.
+- Chunk sizes are measured in Unicode characters, not model tokens. A window can split a word; use a model-specific tokenizer in an application-specific chunker if token boundaries are required.
+- Loader source metadata records the path passed by the caller. Pass relative paths or replace that metadata in your application if absolute paths are sensitive.
+- PyMuPDF is optional and has AGPL/commercial licensing terms; see the linked license information before distributing a product that uses the PDF extra.
 
 ## Run checks
 
@@ -100,4 +97,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and [SECURIT
 
 ## License
 
-open-RAG is distributed under the MIT License. See [LICENSE](LICENSE).
+open-RAG is distributed under the MIT License. See [LICENSE](LICENSE). Optional dependencies retain their own licenses.

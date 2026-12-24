@@ -27,14 +27,16 @@ def test_document_defaults_to_independent_empty_metadata() -> None:
     assert second.metadata == {}
 
 
-@pytest.mark.parametrize("field", ["id", "text"])
 @pytest.mark.parametrize("value", ["", "   ", "\n\t"])
-def test_document_rejects_blank_id_and_text(field: str, value: str) -> None:
-    values = {"id": "doc-1", "text": "Document text."}
-    values[field] = value
-
+def test_document_rejects_blank_id(value: str) -> None:
     with pytest.raises(ValidationError, match="must not be blank"):
-        Document.model_validate(values)
+        Document(id=value, text="Document text.")
+
+
+def test_document_accepts_empty_text_for_empty_sources() -> None:
+    document = Document(id="empty-doc", text="")
+
+    assert document.text == ""
 
 
 def test_document_rejects_unexpected_fields() -> None:
