@@ -8,6 +8,15 @@ This roadmap describes direction, not delivery dates. Each feature should have a
 - [x] Add the first validated `Document` data contract.
 - [ ] Gather contributor feedback on core names and public interfaces.
 
+## Document engine — implemented
+
+- [x] Add a common loader protocol with TXT, Markdown, and optional PyMuPDF-backed PDF loaders.
+- [x] Normalize Unicode and line endings in a separate, injectable component.
+- [x] Add validated character chunking with overlap, deterministic IDs, source offsets, and metadata preservation.
+- [x] Cover empty documents, malformed files, loader errors, and invalid chunk settings with tests.
+
+Future document-engine work may add page-level PDF references, OCR adapters, and configurable semantic or token-aware chunkers behind separate interfaces.
+
 ## Core RAG building blocks — planned
 
 - [ ] Define document and chunk contracts, including metadata and provenance expectations.

@@ -6,7 +6,9 @@ Notable changes to open-RAG are recorded here. The project has not made a versio
 
 ### Added
 
-- Initial `src`-based Python package targeting Python 3.12 and newer.
-- Pydantic `Document` model with validation for non-blank IDs and text.
-- Pytest coverage, Ruff configuration, and GitHub Actions CI.
-- Project vision, architecture direction, contribution, security, and roadmap documentation.
+- UTF-8 TXT and Markdown loaders and an optional PyMuPDF-backed PDF loader.
+- A shared loader protocol, injectable text normalization, and typed document-load errors.
+- Validated character chunking with overlap, deterministic chunk IDs, source offsets, and metadata preservation.
+- Empty source documents are represented explicitly and yield no text chunks.
+- Tests for text and PDF loading, malformed input, normalization, chunk boundaries, overlap, and invalid configuration.
+- Documentation and a local example for the document-processing workflow.
