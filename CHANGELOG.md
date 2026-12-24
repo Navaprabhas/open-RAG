@@ -6,6 +6,10 @@ Notable changes to open-RAG are recorded here. The project has not made a versio
 
 ### Added
 
+- Provider-neutral embedding configuration, input and result models, and an `EmbeddingProvider` protocol.
+- Optional Sentence Transformers support for local single-text and batched embeddings, device selection, and configurable models.
+- Embedding validation for empty text, output counts, dimensions, and non-finite vector values, with source ID and metadata preservation.
+- Mocked provider tests and a local embedding example that do not download model weights during tests.
 - UTF-8 TXT and Markdown loaders and an optional PyMuPDF-backed PDF loader.
 - A shared loader protocol, injectable text normalization, and typed document-load errors.
 - Validated character chunking with overlap, deterministic chunk IDs, source offsets, and metadata preservation.

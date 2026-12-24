@@ -17,11 +17,21 @@ This roadmap describes direction, not delivery dates. Each feature should have a
 
 Future document-engine work may add page-level PDF references, OCR adapters, and configurable semantic or token-aware chunkers behind separate interfaces.
 
+## Embedding engine — implemented
+
+- [x] Define validated provider-neutral embedding inputs, results, configuration, and a provider protocol.
+- [x] Add batch and single-text embedding with ID, source document ID, and metadata preservation.
+- [x] Validate non-empty finite vectors, vector dimensions, and provider output counts.
+- [x] Add an optional local Sentence Transformers provider with model, device, and batch settings.
+- [x] Cover provider behavior with injected fake models and no model downloads in unit tests.
+
+The initial provider does not manage model files, choose a model for a task, or persist embeddings. Model quality and license terms remain model-specific.
+
+Potential follow-up: add explicit query/document embedding modes for models that use different prompts or routes for each input role.
+
 ## Core RAG building blocks — planned
 
-- [ ] Define document and chunk contracts, including metadata and provenance expectations.
-- [ ] Add ingestion and chunking interfaces with deterministic, testable behavior.
-- [ ] Define embedding and vector-store protocols without requiring a specific vendor.
+- [ ] Define provider-neutral vector-store protocol and validated storage contracts.
 - [ ] Implement retrieval primitives and configurable result models.
 - [ ] Add generation interfaces that keep prompt construction and model providers replaceable.
 
